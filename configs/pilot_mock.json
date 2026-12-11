@@ -1,0 +1,32 @@
+{
+  "run_name": "pilot_mock",
+  "seed": 7,
+  "episodes": 30,
+  "eval_every": 10,
+  "eval_size": 20,
+  "output_dir": "runs",
+  "task": {
+    "num_values": 4,
+    "value_min": 1,
+    "value_max": 12,
+    "target_min": 10,
+    "target_max": 120
+  },
+  "llm": {
+    "provider": "mock",
+    "mock_p_solve": 0.3,
+    "temperature": 0.7,
+    "max_tokens": 1024
+  },
+  "memory": {
+    "enabled": true,
+    "retrieve_k": 6,
+    "token_budget": 900,
+    "consolidate_every": 10,
+    "max_entries": 80,
+    "prune_min_fitness": 0.25,
+    "prune_min_retrieved": 5,
+    "distill_success": true,
+    "distill_failure": true
+  }
+}
