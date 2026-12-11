@@ -51,4 +51,4 @@
 2. 单模型 → 跨模型迁移留给本地部署（线上其他模型延迟 50–180s/题不可用）
 3. Plancraft 仅 easy 分档；complex 分档训练成功率 0/15
 4. 中期报告作者栏仍为占位符 `[Your Name]/[ID]/[Supervisor]`，提交前须替换
-5. 尚未 git init（`.gitignore` 已就绪，runs/、.env 等已排除）；建议尽早建立版本历史
+5. 版本历史：仓库已推送至 `github.com/Char1es-SUN/FYP_1`（main，私有，本机走 SSH 推送）。沙箱内无法用 SSH fetch/push（无你的密钥），需要远端操作时由用户在 Mac 上执行 `git push`；`runs/`、`.env` 不入库
