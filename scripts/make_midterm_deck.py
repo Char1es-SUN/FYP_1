@@ -8,6 +8,8 @@ Run: python3 scripts/make_midterm_deck.py
 """
 
 import os
+import re
+from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -81,6 +83,21 @@ def add_notes(slide, text):
     slide.notes_slide.notes_text_frame.text = text
 
 
+def read_main_notes(path, slide_count):
+    """Read only the numbered talk, stopping before time cuts and Q&A."""
+    talk = path.read_text(encoding="utf-8").split("\n---\n", 1)[0]
+    sections = re.split(r"^## +Slide +(\d+)\b[^\n]*$", talk, flags=re.MULTILINE)
+    if list(map(int, sections[1::2])) != list(range(1, slide_count + 1)):
+        raise ValueError(f"{path} must contain slides 1 through {slide_count} in order")
+    notes = []
+    for number, body in enumerate(sections[2::2], 1):
+        body = body.strip()
+        if not body or re.search(r"^#", body, re.MULTILINE):
+            raise ValueError(f"Check the spoken text for slide {number} in {path}")
+        notes.append(re.sub(r"\*([^*\n]+)\*", r"\1", body))
+    return notes
+
+
 def card(slide, x, y, w, h, fill=CARD, line=None):
     shp = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE,
                                  Inches(x), Inches(y), Inches(w), Inches(h))
@@ -117,11 +134,6 @@ textbox(s, 0.9, 1.9, 11.5, 1.9, [
 ])
 textbox(s, 0.9, 4.0, 11.5, 0.6, [("Experience-Memory Self-Evolution: Mechanisms and Applicability Boundaries", 19, False, PALE)])
 textbox(s, 0.9, 5.4, 11.5, 0.5, [("Midterm Review   ·   Sun Zhicheng   ·   December 2026", 15, False, MID)])
-add_notes(s, "Good morning, everyone. My project is Context-Learning-Driven Self-Evolution of "
-             "Large Language Models. In one sentence: with all model parameters frozen, can a "
-             "model improve itself purely from experience accumulated in context, and when does "
-             "that actually work? I will take about nine minutes, covering questions, method, "
-             "results, and the plan.")
 
 # ---------------------------------------------------------------- slide 2
 s = prs.slides.add_slide(BLANK)
@@ -142,15 +154,6 @@ textbox(s, 0.8, 6.05, 12.0, 0.9, [
     ("On the tested knowledge task, memory lifts success from 0 to 60–100%, matching a facts-only oracle (38/40) at the top;", 13.5, False, MID),
     ("computation-bound tasks show no gain. The two consolidators reverse order across seeds — numeric fidelity is the real hinge.", 13.5, False, MID),
 ], spacing=1.25)
-add_notes(s, "Let me start with the conclusion, and with its scope. All claims are limited to the "
-             "five task families and the single base model we tested. Within that scope, the "
-             "benefit of experience memory depends on the type of task bottleneck. On the "
-             "knowledge task, success rises from zero to 60 to 100 percent across two seeds and "
-             "two consolidators. The best run solves all forty held-out orders, matching a "
-             "facts-only oracle at thirty-eight within noise; we say matches, not exceeds. On "
-             "computation- and search-bound tasks, four injection modes give no gain. One more "
-             "caveat: the two consolidators reverse order across seeds, so we do not claim either "
-             "is universally better. The real hinge is numeric fidelity.")
 
 # ---------------------------------------------------------------- slide 3
 s = prs.slides.add_slide(BLANK)
@@ -167,13 +170,6 @@ for i, (tag, head, body) in enumerate(rqs):
     textbox(s, x + 0.3, 2.85, 3.25, 0.6, [(head, 18.5, True, NAVY)])
     textbox(s, x + 0.3, 3.55, 3.25, 1.7, [(body, 13.5, False, INK)], spacing=1.25)
 textbox(s, 0.7, 5.9, 12.0, 0.6, [("Prior work mostly reports end-to-end gains; component-level attribution, controlled task selection, and boundaries under strong models are missing.", 14, False, GRAY)])
-add_notes(s, "Three questions organize the work. RQ1: can a frozen-parameter model improve "
-             "across episodes from in-context experience alone? The literature mostly says yes, "
-             "but it depends on the task. RQ2: if so, which component drives it: distillation, "
-             "retrieval, fitness selection, or consolidation? RQ3, the most important for us: "
-             "where is the boundary, which tasks are actually worth self-evolving on? Prior work "
-             "reports end-to-end gains; component-level attribution, controlled task selection, "
-             "and boundaries under strong models are what is missing.")
 
 # ---------------------------------------------------------------- slide 4 (lit)
 s = prs.slides.add_slide(BLANK)
@@ -212,20 +208,6 @@ for i, (head, bullets) in enumerate(lit):
         lines.append((text, 10.8, strong, RED if strong else INK))
     textbox(s, x + 0.25, 2.55, 3.42, 3.3, lines, spacing=1.06)
 textbox(s, 0.7, 6.25, 12.0, 0.8, [("Gap: end-to-end gains, weak component attribution, uncontrolled task choice, asserted boundaries → Position: a controlled testbed, a mechanism decomposition, and a boundary characterization; no new learning algorithm.", 12.5, False, GRAY)])
-add_notes(s, "Prior work comes in three strands. First, in-context learning and self-improvement: "
-             "ICL adapts through the context window, not the weights; and self-correction without "
-             "reliable external feedback often fails, or depends on feedback quality. So our "
-             "distillation and consolidation are verifier-grounded, with weights frozen. Second, "
-             "experience memory: ExpeL, Memento, Agent Workflow Memory, Voyager, and EvolveR show "
-             "distilled experience helps; CoALA maps these stores to semantic, episodic, and "
-             "procedural memory, which is exactly our strategy, case, and pitfall banks. But most "
-             "systems report end-to-end gains with weak component attribution and large headroom. "
-             "Third, self-evolving systems: from verifiable-reward self-play to self-generated "
-             "updates; but strong 2026 models saturate classical benchmarks, and compute-bound "
-             "tasks need test-time compute, not memory. Our position is the gap: a controlled "
-             "testbed, a mechanism decomposition with a facts-only oracle and a same-memory "
-             "reconsolidation test, and a boundary characterization anchored on a public "
-             "benchmark. No new learning algorithm.")
 
 # ---------------------------------------------------------------- slide 5 method
 s = prs.slides.add_slide(BLANK)
@@ -250,22 +232,6 @@ textbox(s, 0.7, 6.42, 12.0, 0.9, [
     ("Base model: DeepSeek-V4.1-Flash-1017; thinking off; training 0.7 / evaluation 0.0; seeds 7 and 11; a fixed eval_seed keeps the same 40 held-out orders.", 11.5, False, GRAY),
     ("Difficulty calibration: tune the baseline into the 20–45% band; Sudoku difficulty is a cliff, so a mixed design puts the baseline at 35%.", 11.5, False, GRAY),
 ], spacing=1.25)
-add_notes(s, "The framework is called EMSE: six modules in one closed loop, with parameters "
-             "frozen throughout. The rule verifier scores every attempt, so there is zero "
-             "LLM-judge noise, and its failure feedback is the raw material for distillation. "
-             "The attempt module keeps reasoning concise, at seconds and roughly a thousand "
-             "tokens per task. The distiller turns successes into strategies and failures into "
-             "verifier-grounded diagnoses. The structured memory has strategy, case, and pitfall "
-             "banks, and each entry carries a Laplace-smoothed fitness. Retrieval injects the "
-             "most relevant entries; for homogeneous tasks we inject the top-fitness entries "
-             "directly. Every twenty episodes, consolidation rewrites the memory; this is where "
-             "evolution happens. We implement and compare two consolidators: a rule-based merge "
-             "and an LLM-based semantic merge. The setup is on this line: DeepSeek-V4.1-Flash-"
-             "1017, thinking disabled, training temperature 0.7 and evaluation 0.0, seeds 7 and "
-             "11, and a fixed evaluation seed so every run is scored on the same forty orders. "
-             "Four task modules plus a Plancraft adapter; difficulty is calibrated so the "
-             "baseline lands in the 20 to 45 percent band. A side finding: Sudoku difficulty is "
-             "a cliff, not a slope, so a mixed design was needed to hit 35 percent.")
 
 # ---------------------------------------------------------------- slide 6
 s = prs.slides.add_slide(BLANK)
@@ -283,14 +249,6 @@ for task, setting, result in rows:
     textbox(s, 9.8, y + 0.28, 2.7, 0.5, [(result, 12.8, True, RED)])
     y += 1.35
 textbox(s, 0.7, 6.3, 12.0, 0.7, [("Conclusion: on these tasks and this model, textual experience gives no measurable gain; failures point to compute/execution bottlenecks, not a knowledge gap.", 14.5, True, NAVY)])
-add_notes(s, "Now the negative controls. On Countdown, four injection modes are flat, and a "
-             "120-episode closed loop stays between 0.37 and 0.50. On Sudoku, a hundred episodes "
-             "stay at 0.27 to 0.37 against a 35 percent baseline, and training success actually "
-             "declines. MATH is saturated: 85 to 90 percent with thinking on or off. All three "
-             "point to the same thing: on these tasks and this model, textual experience gives "
-             "no measurable gain. Failure analysis points to compute and execution bottlenecks, "
-             "not a knowledge gap. That is why we changed the task rather than tweaking the "
-             "implementation.")
 
 # ---------------------------------------------------------------- slide 7
 s = prs.slides.add_slide(BLANK)
@@ -312,14 +270,6 @@ textbox(s, 7.2, 2.85, 5.1, 2.4, [
     ("— measured: memory completes → 0 to 60–100%", 14.5, True, RED),
 ], spacing=1.42)
 textbox(s, 0.7, 5.95, 12.0, 0.8, [("So the main experiment becomes a knowledge-acquisition setting: enterprise billing with 12 hidden pricing policies, revealed one per failure.", 14.5, False, GRAY)])
-add_notes(s, "So we classified tasks by bottleneck. On the left, computation-bound tasks: "
-             "search, constraints, arithmetic. The model lacks compute, not knowledge; "
-             "experience can at most remind it to check its work, and four injection modes "
-             "confirm no gain. On the right, knowledge-bound tasks: the model lacks rules or "
-             "recipes that can be written down and reused across tasks. And this knowledge is "
-             "often conjunctive: one missing rule breaks the whole answer. So memory's value is "
-             "completion, not accumulation. The main experiment therefore becomes a knowledge-"
-             "acquisition setting.")
 
 # ---------------------------------------------------------------- slide 8
 s = prs.slides.add_slide(BLANK)
@@ -341,13 +291,6 @@ textbox(s, 0.7, 4.95, 12.0, 1.25, [
     ("· 12 hidden policies: unit price × duplex 1.8 × member 85%/92% (15%/8% off) × 10% off above 100 pages + 5.00 weekend fee + 6.00 shipping (free ≥ 50.00) + 6% tax", 12.5, False, INK),
     ("· 40 fixed held-out orders (disjoint from training) · controls: no memory / placebo / thinking-on / oracle", 12.5, False, INK),
 ], spacing=1.35)
-add_notes(s, "Billing: every order is a pricing problem: paper type, page count, membership "
-             "tier, duplex, weekend. Twelve pricing policies are completely hidden, answers must "
-             "be exact to the cent, and a rule verifier scores them. The key design is failure "
-             "feedback: every failure reveals one policy fact, rotating through all twelve. "
-             "Memory distils these facts into rules and worked cases, injected on the next "
-             "attempt. Evaluation uses forty fixed orders disjoint from training, under four "
-             "controls: no memory, placebo, thinking enabled, and a facts-only oracle.")
 
 # ---------------------------------------------------------------- slide 9
 s = prs.slides.add_slide(BLANK)
@@ -367,18 +310,6 @@ for name, val, color in rows:
     y += 0.62
 s.shapes.add_picture(FIG_BILLING, Inches(5.95), Inches(1.8), width=Inches(6.85))
 textbox(s, 0.7, 6.15, 12.0, 0.85, [("Two-seed means: rule 80.0% vs LLM 81.3%; paired McNemar p<0.001 within each seed but in opposite directions — we do not claim either consolidator is universally better.", 12.8, True, NAVY)], spacing=1.2)
-add_notes(s, "Here are the results. No memory is zero; placebo is zero; thinking enabled is also "
-             "zero, so this is not an artifact of longer context, nor of weakening the model. "
-             "With distilled memory, seed 7 reaches 60 percent with rule consolidation and 97.5 "
-             "with LLM consolidation; seed 11 reaches 100 percent with rule consolidation but "
-             "only 65 with LLM consolidation. The best runs, 39 out of 40 and 40 out of 40, "
-             "match the facts-only oracle at 38 out of 40 within one or two tasks; we do not "
-             "claim to exceed it. More importantly, within each seed the paired comparison is "
-             "dramatic: fifteen to zero, and fourteen to zero in the opposite direction, with p "
-             "below 0.001. But the directions are opposite, and the two-seed means are 80.0 "
-             "versus 81.3. So the conclusion is not that LLM consolidation is better; it is that "
-             "memory works, the consolidator is not robust, and numeric fidelity is the "
-             "bottleneck.")
 
 # ---------------------------------------------------------------- slide 10
 s = prs.slides.add_slide(BLANK)
@@ -402,23 +333,6 @@ for i, (head, body, interp) in enumerate(ev):
     textbox(s, x + 0.28, y + 0.62, 5.38, 0.65, [(body, 11.2, False, INK)], spacing=1.1)
     textbox(s, x + 0.28, y + 1.32, 5.38, 0.45, [("→ " + interp, 11.2, True, RED)])
 textbox(s, 0.7, 6.3, 12.0, 0.6, [("Trajectory bank (71 successful trajectories, retrieval without distillation) scores 0/40, so the gain comes from distillation; the seed-7 rule memory also keeps contradictory 0.10/0.20.", 11.5, False, GRAY)])
-add_notes(s, "Four mechanism analyses. First, same-memory reconsolidation: we take a rule-"
-             "consolidation snapshot, give exactly that memory to the LLM consolidator offline, "
-             "and re-evaluate. At episode 20, success drops from 42.5 to 17.5 percent, and two "
-             "independent samples agree; mid-training snapshots do not move. The reason is "
-             "concrete: rule merging had already collapsed the correct A4-BW price 0.20 into "
-             "0.10, so post-hoc reconsolidation cannot recover it. Consolidation must replace "
-             "rule merging inside the loop, not follow it. Second, numeric fidelity: the seed-11 "
-             "LLM memory abstracted gold pays 85 percent into the stated gold rate; eleven of "
-             "its fourteen failures are gold orders. The seed-7 rule memory instead keeps "
-             "contradictory 0.10 and 0.20 entries. The two failure modes are symmetric. Third, "
-             "dose-response: with no memory, even eight of twelve facts still give zero, so "
-             "knowledge is conjunctive; rule memory plus four price facts jumps to 90 percent, "
-             "so memory completes knowledge, and LLM memory is already saturated at 95 to 97.5. "
-             "Fourth, out-of-distribution: orders of 300 to 600 pages, unseen in training, are "
-             "solved 30 out of 30 with memory versus zero without. And a bank of seventy-one "
-             "successful trajectories, retrieved without distillation, scores zero; the gain "
-             "comes from distillation itself.")
 
 # ---------------------------------------------------------------- slide 11
 s = prs.slides.add_slide(BLANK)
@@ -435,16 +349,6 @@ textbox(s, 7.2, 4.5, 5.4, 1.5, [
     ("no memory → rule memory → LLM memory → oracle retrieval", 11.5, False, GRAY),
 ], spacing=1.2)
 textbox(s, 0.7, 6.2, 12.0, 0.8, [("n=30, directional: no memory vs LLM memory p=0.047; rule vs LLM p=0.065; a hybrid bottleneck where consolidation still stays far below oracle.", 12.3, False, GRAY)])
-add_notes(s, "To answer the self-designed-task objection, we reuse the same framework on "
-             "Plancraft, a COLM 2025 public benchmark. In phase A, forty training episodes have "
-             "an oracle recipe-search tool, so memory can distil recipe knowledge. In phase B "
-             "the tool is removed, and we evaluate a fixed common set of thirty tasks under four "
-             "conditions in one batch. No memory is 16.7 percent, rule memory 20, LLM memory "
-             "43.3, and oracle retrieval 80. Rule distillation barely moves; semantic "
-             "consolidation makes recipe knowledge more transferable. But this is a hybrid "
-             "knowledge-plus-execution bottleneck, so it stays far below oracle. With n equals "
-             "thirty, no-memory versus LLM memory gives p equals 0.047, directional, not a "
-             "significant gain.")
 
 # ---------------------------------------------------------------- slide 12
 s = prs.slides.add_slide(BLANK)
@@ -476,16 +380,6 @@ for r, lv, m in risks:
     textbox(s, 9.7, y, 3.15, 0.68, [(m, 10.2, False, GRAY)], spacing=1.1)
     y += 0.78
 textbox(s, 0.7, 6.2, 12.0, 0.8, [("Fallback: if the main result is unstable, pivot to a boundary/mechanism study (public benchmark + controls + numeric fidelity); if external benchmarks are limited, deepen the Billing analyses.", 12, False, GRAY)])
-add_notes(s, "The plan works backwards from the defense in May 2027. The second seed is done. By "
-             "January we add a third seed, raise evaluation to at least one hundred items, build "
-             "a numeric-aware consolidator, and deploy a second model locally for cross-model "
-             "transfer. February freezes the main experiments; March produces a sixty-percent "
-             "draft; April finalizes; May is the defense. On risks: the biggest is construct "
-             "validity, the positive result comes from a synthetic billing task, addressed by "
-             "the public benchmark and the full control chain. Replication and model dependence "
-             "are next; we already have a second seed and will add more. The fallback is a "
-             "boundary-and-mechanism study supported by the public benchmark, the controls, and "
-             "the numeric-fidelity analysis.")
 
 # ---------------------------------------------------------------- slide 13
 s = prs.slides.add_slide(BLANK)
@@ -498,10 +392,10 @@ lines = [
 ]
 textbox(s, 0.9, 4.0, 11.7, 2.2, [(t, 14.5, False, PALE) for t in lines], spacing=1.6)
 textbox(s, 0.9, 6.4, 11.6, 0.5, [("Thank you — questions welcome", 15, False, MID)])
-add_notes(s, "To close: self-evolution is not universal, but its boundaries can be characterized. "
-             "Over the past months we made the boundary, the mechanism, and the evidence concrete, "
-             "and we reported the consolidator instability honestly. Thank you. I am happy to "
-             "take questions.")
+
+main_notes = read_main_notes(Path(OUT_DIR) / "汇报台词.md", len(prs.slides))
+for slide, note in zip(prs.slides, main_notes):
+    add_notes(slide, note)
 
 page_numbers(prs, 1)
 prs.save(os.path.join(OUT_DIR, "Midterm_Presentation.pptx"))
