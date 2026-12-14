@@ -33,6 +33,9 @@ class Runner:
     def __init__(self, cfg):
         self.cfg = cfg
         self.seed = cfg.get("seed", 7)
+        # Evaluation tasks are generated with their own seed key so that runs with
+        # different training seeds are compared on the SAME held-out set.
+        self.eval_seed = cfg.get("eval_seed", self.seed)
         self.task_cfg = cfg.get("task", {})
         self.mem_cfg = cfg.get("memory", {})
         self.llm_cfg = cfg.get("llm", {})
@@ -61,25 +64,26 @@ class Runner:
             json.dump(cfg, f, ensure_ascii=False, indent=1)
 
     # -- helpers -------------------------------------------------------
-    def _make_task(self, idx):
+    def _make_task(self, idx, seed_key=None):
+        seed_key = str(self.seed if seed_key is None else seed_key)
         if self.task_type == "math":
-            return mathqa.sample_task(self._pools["train"], str(self.seed), idx)
+            return mathqa.sample_task(self._pools["train"], seed_key, idx)
         t = self.task_cfg
         if self.task_type == "billing":
-            return billing.generate_task(seed_key=str(self.seed), idx=idx)
+            return billing.generate_task(seed_key=seed_key, idx=idx)
         if self.task_type == "sudoku":
             return sudoku.generate_task(
-                seed_key=str(self.seed), idx=idx,
+                seed_key=seed_key, idx=idx,
                 size=t.get("size", 9), givens=t.get("givens", 40),
                 easy_givens=t.get("easy_givens"),
                 hard_givens=t.get("hard_givens"),
                 easy_ratio=t.get("easy_ratio", 0.0))
         if self.task_type == "craft":
             return craft.generate_task(
-                seed_key=str(self.seed), idx=idx,
+                seed_key=seed_key, idx=idx,
                 depth_weights=t.get("depth_weights"))
         return countdown.generate_task(
-            seed_key=str(self.seed),
+            seed_key=seed_key,
             idx=idx,
             num_values=t.get("num_values", 4),
             value_min=t.get("value_min", 1),
@@ -91,7 +95,8 @@ class Runner:
     def _eval_tasks(self, n):
         if self.task_type == "math":
             return mathqa.eval_tasks(self._pools["eval"], n)
-        return [self._make_task(10_000 + i) for i in range(n)]
+        return [self._make_task(10_000 + i, seed_key=self.eval_seed)
+                for i in range(n)]
 
     def _verify(self, task, text):
         if self.task_type == "math":

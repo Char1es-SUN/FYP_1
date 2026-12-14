@@ -1,4 +1,8 @@
-"""Generate the midterm presentation (pptx, 16:9, Chinese) with speaker notes.
+"""Generate the midterm presentation (pptx, 16:9, English) with speaker notes.
+
+Outputs:
+  Midterm_Presentation.pptx          13-page main deck
+  Midterm_Presentation_Backup.pptx   4-page backup deck for Q&A
 
 Run: python3 scripts/make_midterm_deck.py
 """
@@ -13,7 +17,7 @@ from pptx.oxml.ns import qn
 from pptx.util import Inches, Pt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "中期材料", "中期汇报.pptx")
+OUT_DIR = os.path.join(ROOT, "中期材料")
 FIG_BILLING = os.path.join(ROOT, "runs", "pilot_billing_llmcons", "consolidation_comparison.png")
 FIG_PLANCRAFT = os.path.join(ROOT, "runs", "plancraft", "plancraft_results.png")
 
@@ -24,9 +28,12 @@ LIGHT = RGBColor(0xF4, 0xF6, 0xF8)
 CARD = RGBColor(0xE9, 0xED, 0xF2)
 RED = RGBColor(0xC0, 0x39, 0x2B)
 BLUE = RGBColor(0x24, 0x71, 0xA3)
+GREEN = RGBColor(0x0A, 0x7D, 0x63)
 WHITE = RGBColor(0xFF, 0xFF, 0xFF)
+PALE = RGBColor(0xCA, 0xDC, 0xFC)
+MID = RGBColor(0x9A, 0xA7, 0xB8)
 
-FONT = "Microsoft YaHei"
+FONT = "Arial"
 
 prs = Presentation()
 prs.slide_width = Inches(13.333)
@@ -40,12 +47,6 @@ def style_run(run, size, bold=False, color=INK, italic=False):
     run.font.bold = bold
     run.font.italic = italic
     run.font.color.rgb = color
-    rPr = run._r.get_or_add_rPr()
-    ea = rPr.find(qn("a:ea"))
-    if ea is None:
-        ea = rPr.makeelement(qn("a:ea"), {})
-        rPr.append(ea)
-    ea.set("typeface", FONT)
 
 
 def textbox(slide, x, y, w, h, lines, anchor=MSO_ANCHOR.TOP,
@@ -96,308 +97,522 @@ def card(slide, x, y, w, h, fill=CARD, line=None):
 
 
 def title(slide, text, sub=None):
-    textbox(slide, 0.6, 0.45, 12.1, 0.8, [(text, 30, True, NAVY)])
+    textbox(slide, 0.6, 0.45, 12.1, 0.8, [(text, 28, True, NAVY)])
     if sub:
-        textbox(slide, 0.6, 1.18, 12.1, 0.5, [(sub, 15, False, GRAY)])
+        textbox(slide, 0.6, 1.18, 12.1, 0.55, [(sub, 14, False, GRAY)])
+
+
+def page_numbers(presentation, start=1):
+    for i, slide in enumerate(presentation.slides, start):
+        textbox(slide, 12.35, 7.08, 0.8, 0.3,
+                [(str(i), 9, False, MID)], align=PP_ALIGN.RIGHT)
 
 
 # ---------------------------------------------------------------- slide 1
 s = prs.slides.add_slide(BLANK)
 dark_bg(s)
 textbox(s, 0.9, 1.9, 11.5, 1.9, [
-    ("Context-Learning-Driven Self-Evolution", 34, True, WHITE),
-    ("of Large Language Models", 34, True, WHITE),
+    ("Context-Learning-Driven Self-Evolution", 33, True, WHITE),
+    ("of Large Language Models", 33, True, WHITE),
 ])
-textbox(s, 0.9, 4.0, 11.5, 0.6, [("经验记忆自进化：机制与适用边界", 22, False, RGBColor(0xCA, 0xDC, 0xFC))])
-textbox(s, 0.9, 5.4, 11.5, 0.5, [("中期汇报　·　【姓名】　·　2026 年 12 月", 15, False, RGBColor(0x9A, 0xA7, 0xB8))])
-add_notes(s, "各位老师好。我的课题是 Context-Learning-Driven Self-Evolution of Large Language Models。"
-             "简单说：模型参数不动，只靠上下文里的经验积累，能不能自我进化、在什么条件下有效。"
-             "这次中期汇报大约九分钟，分四个部分：问题、方法、结果、以及后续计划。")
+textbox(s, 0.9, 4.0, 11.5, 0.6, [("Experience-Memory Self-Evolution: Mechanisms and Applicability Boundaries", 19, False, PALE)])
+textbox(s, 0.9, 5.4, 11.5, 0.5, [("Midterm Review   ·   Sun Zhicheng   ·   December 2026", 15, False, MID)])
+add_notes(s, "Good morning, everyone. My project is Context-Learning-Driven Self-Evolution of "
+             "Large Language Models. In one sentence: with all model parameters frozen, can a "
+             "model improve itself purely from experience accumulated in context, and when does "
+             "that actually work? I will take about nine minutes, covering questions, method, "
+             "results, and the plan.")
 
 # ---------------------------------------------------------------- slide 2
 s = prs.slides.add_slide(BLANK)
 dark_bg(s)
-textbox(s, 0.8, 0.9, 12.0, 0.7, [("一句话结论", 20, True, RGBColor(0x9A, 0xA7, 0xB8))])
-textbox(s, 0.8, 1.5, 12.0, 1.4, [("经验记忆的收益，取决于任务瓶颈的类型", 34, True, WHITE)])
-textbox(s, 0.8, 2.55, 12.0, 0.5, [("——以下结论均限定于本工作受控实验的任务族与模型设定", 15, False, RGBColor(0x9A, 0xA7, 0xB8))])
+textbox(s, 0.8, 0.9, 12.0, 0.7, [("ONE-SENTENCE CONCLUSION", 18, True, MID)])
+textbox(s, 0.8, 1.5, 12.0, 1.4, [("The benefit of experience memory depends on the task bottleneck", 30, True, WHITE)])
+textbox(s, 0.8, 2.8, 12.0, 0.5, [("— All claims are scoped to the task families and the single base model tested here", 14, False, MID)])
 stats = [
-    ("0% → 97.5%", "Billing 留出集：蒸馏记忆 + LLM 整合"),
-    ("5 个任务族", "受控实验：3 个负对照 + 2 个知识型"),
-    ("3 类证据", "安慰剂 / 案例库 / 分布外检验"),
+    ("0 → 60–100%", "Billing held-out set: 2 seeds × 2 consolidators (peak 40/40)"),
+    ("5 task families", "3 negative controls / saturation studies + 2 knowledge-related tasks"),
+    ("Multiple controls", "placebo 0% · trajectory bank 0% · thinking-on 0% · OOD 100%"),
 ]
 for i, (big, small) in enumerate(stats):
     x = 0.9 + i * 4.15
-    textbox(s, x, 3.75, 3.9, 0.9, [(big, 40, True, RGBColor(0xE7, 0x4C, 0x3C))])
-    textbox(s, x, 4.7, 3.8, 0.8, [(small, 14, False, RGBColor(0xCA, 0xDC, 0xFC))])
-textbox(s, 0.8, 6.0, 12.0, 0.6, [("在被测的知识型任务上，经验记忆把成功率从 0 推到 97.5%；在被测的计算型任务上，未见增益。", 15, False, RGBColor(0x9A, 0xA7, 0xB8))])
-add_notes(s, "先给结论，也先限定范围：以下结论只针对我们受控实验测过的五类任务和这一个基座模型，不外推。"
-             "在这些任务里我们看到的是——收益与任务瓶颈的类型相关：隐藏定价政策的计费任务上，成功率从零提升到 97.5%，接近 oracle 上界；"
-             "而在计算和搜索型任务上，三种注入方式都没有增益。所以我们把这半年做成了一个机制与边界刻画的研究。")
+    textbox(s, x, 3.85, 3.95, 0.9, [(big, 34, True, RGBColor(0xE7, 0x4C, 0x3C))])
+    textbox(s, x, 4.72, 3.85, 1.1, [(small, 13, False, PALE)])
+textbox(s, 0.8, 6.05, 12.0, 0.9, [
+    ("On the tested knowledge task, memory lifts success from 0 to 60–100%, matching a facts-only oracle (38/40) at the top;", 13.5, False, MID),
+    ("computation-bound tasks show no gain. The two consolidators reverse order across seeds — numeric fidelity is the real hinge.", 13.5, False, MID),
+], spacing=1.25)
+add_notes(s, "Let me start with the conclusion, and with its scope. All claims are limited to the "
+             "five task families and the single base model we tested. Within that scope, the "
+             "benefit of experience memory depends on the type of task bottleneck. On the "
+             "knowledge task, success rises from zero to 60 to 100 percent across two seeds and "
+             "two consolidators. The best run solves all forty held-out orders, matching a "
+             "facts-only oracle at thirty-eight within noise; we say matches, not exceeds. On "
+             "computation- and search-bound tasks, four injection modes give no gain. One more "
+             "caveat: the two consolidators reverse order across seeds, so we do not claim either "
+             "is universally better. The real hinge is numeric fidelity.")
 
 # ---------------------------------------------------------------- slide 3
 s = prs.slides.add_slide(BLANK)
-title(s, "研究问题")
+title(s, "Research Questions")
 rqs = [
-    ("RQ1", "能否自进化？", "冻结参数的模型，能否仅靠上下文经验实现跨 episode 的自我提升？"),
-    ("RQ2", "靠什么机制？", "蒸馏、检索、适应度选择、周期整合——每个部件分别贡献多少？"),
-    ("RQ3", "边界在哪？", "什么样的任务与环境才“值得”用上下文自进化？"),
+    ("RQ1", "Can it self-evolve?", "Can a frozen-parameter model improve across episodes from in-context experience alone?"),
+    ("RQ2", "Which mechanism?", "How much do distillation, retrieval, fitness selection, and consolidation each contribute?"),
+    ("RQ3", "Where is the boundary?", "Which tasks and settings are actually worth in-context self-evolution?"),
 ]
 for i, (tag, head, body) in enumerate(rqs):
     x = 0.7 + i * 4.15
     card(s, x, 2.0, 3.8, 3.4)
-    textbox(s, x + 0.35, 2.3, 3.2, 0.5, [(tag, 18, True, RED)])
-    textbox(s, x + 0.35, 2.85, 3.2, 0.6, [(head, 20, True, NAVY)])
-    textbox(s, x + 0.35, 3.55, 3.2, 1.7, [(body, 14, False, INK)], spacing=1.25)
-textbox(s, 0.7, 5.9, 12.0, 0.6, [("已有工作普遍报告“有效”，但缺三样东西：机制归因、任务族的受控选择、强模型时代的边界分析。", 15, False, GRAY)])
-add_notes(s, "研究问题三连。第一，冻结参数的模型能不能只靠上下文经验变强——文献答案基本是能，但要看任务。"
-             "第二，如果能，是哪个环节在起作用？蒸馏、检索、选择还是整合？第三，也是我们中期最重要的产出：边界在哪里。"
-             "我们不做新框架，做的是受控的机制与边界研究。")
+    textbox(s, x + 0.3, 2.3, 3.2, 0.5, [(tag, 18, True, RED)])
+    textbox(s, x + 0.3, 2.85, 3.25, 0.6, [(head, 18.5, True, NAVY)])
+    textbox(s, x + 0.3, 3.55, 3.25, 1.7, [(body, 13.5, False, INK)], spacing=1.25)
+textbox(s, 0.7, 5.9, 12.0, 0.6, [("Prior work mostly reports end-to-end gains; component-level attribution, controlled task selection, and boundaries under strong models are missing.", 14, False, GRAY)])
+add_notes(s, "Three questions organize the work. RQ1: can a frozen-parameter model improve "
+             "across episodes from in-context experience alone? The literature mostly says yes, "
+             "but it depends on the task. RQ2: if so, which component drives it: distillation, "
+             "retrieval, fitness selection, or consolidation? RQ3, the most important for us: "
+             "where is the boundary, which tasks are actually worth self-evolving on? Prior work "
+             "reports end-to-end gains; component-level attribution, controlled task selection, "
+             "and boundaries under strong models are what is missing.")
 
 # ---------------------------------------------------------------- slide 4 (lit)
 s = prs.slides.add_slide(BLANK)
-title(s, "相关工作与定位", sub="三条脉络：自我改进与反思 · 智能体经验记忆 · 自进化系统及其边界")
+title(s, "Related Work and Positioning",
+      sub="Three strands: in-context learning & self-improvement · experience memory (semantic / episodic / procedural) · self-evolving systems and their boundaries")
 lit = [
-    ("自我改进与反思", [
-        ("Self-Refine（2023）：迭代自评自改", False),
-        ("Reflexion（2023）：言语反思跨试次改进", False),
-        ("无外部反馈的自纠正常无效甚至有害（Huang, ICLR 2024）", False),
-        ("自纠依赖任务类型与反馈质量（Kamoi, TACL 2024）", False),
-        ("→ 我们的蒸馏与整合全部锚定规则验证器反馈", True),
+    ("In-context learning", [
+        ("ICL: adapt through context, not weights (Brown 2020; survey: Dong 2024)", False),
+        ("Self-Refine (2023), Reflexion (2023): feedback-driven improvement", False),
+        ("Self-correction without reliable feedback often fails (Huang 2024; Kamoi 2024)", False),
+        ("→ Verifier-grounded distillation; weights stay frozen", True),
     ]),
-    ("智能体经验记忆", [
-        ("ExpeL（AAAI 2024）：跨任务经验提炼", False),
-        ("AWM（2024）：工作流记忆　Voyager（2023）：技能库", False),
-        ("EvolveR（ICML 2026）：经验驱动的生命周期", False),
-        ("共性局限：以端到端结果为主，缺部件级归因；基座模型余量较大", False),
-        ("→ 本工作做机制分解与受控归因", True),
+    ("Experience memory & types", [
+        ("ExpeL (2024): cross-task insights; AWM (2024): workflows", False),
+        ("Voyager (2023): skill library; Memento (2025): case memory", False),
+        ("EvolveR (ICML 2026): experience-driven lifecycle", False),
+        ("CoALA (TMLR 2024): semantic / episodic / procedural stores", False),
+        ("→ Strategy / case / pitfall banks; consolidation edits the stores", True),
     ]),
-    ("自进化系统及其边界", [
-        ("Absolute Zero（NeurIPS 2025）：可验证奖励自博弈", False),
-        ("SEAL（2025）：自生成更新数据", False),
-        ("综述（2025）：刻画“何时、何处进化”的设计空间", False),
-        ("2026 强模型饱和多个经典基准，有效性需重审", False),
-        ("→ 边界刻画 + 公开基准锚定（Plancraft, COLM 2025）", True),
+    ("Self-evolving systems", [
+        ("Absolute Zero (2025): verifiable-reward self-play", False),
+        ("SEAL (2025): self-generated weight updates", False),
+        ("Gao survey (TMLR 2026): when and where to evolve", False),
+        ("Compute-bound failures need test-time compute (Snell 2024)", False),
+        ("→ Boundary map + public benchmark (Plancraft, COLM 2025)", True),
     ]),
 ]
 for i, (head, bullets) in enumerate(lit):
     x = 0.7 + i * 4.05
     card(s, x, 1.95, 3.85, 3.95)
-    textbox(s, x + 0.28, 2.13, 3.3, 0.5, [(head, 16.5, True, NAVY)])
+    textbox(s, x + 0.25, 2.12, 3.4, 0.55, [(head, 14.5, True, NAVY)])
     lines = []
     for k, (text, strong) in enumerate(bullets):
         if k > 0:
-            lines.append(("", 6, False, INK))
-        lines.append((text, 11.5, strong, RED if strong else INK))
-    textbox(s, x + 0.28, 2.62, 3.35, 3.15, lines, spacing=1.15)
-textbox(s, 0.7, 6.25, 12.0, 0.8, [("定位：不提出新的学习算法；贡献在于受控测试台、含 oracle 上界的机制分解，以及以公开基准锚定的适用边界刻画。", 13.5, False, GRAY)])
-add_notes(s, "再讲文献定位。三条脉络：第一，自我改进与反思——Self-Refine、Reflexion 这条线说明模型能借助反馈改进自己，"
-             "但 Huang 和 Kamoi 的工作提醒：没有可靠外部反馈的自纠往往无效甚至有害。所以我们把蒸馏和整合全部锚定在规则验证器的反馈上。"
-             "第二，经验记忆——ExpeL、AWM、Voyager、EvolveR 证明提炼经验有用，但大多报告端到端结果，缺部件级归因，"
-             "而且基座模型普遍还有较大余量。第三，自进化系统与边界——从可验证奖励自博弈到自生成训练数据，"
-             "这条线很热，但强模型饱和基准之后，有效性需要重新审视。我们的定位就落在这里：受控实验、机制分解、边界刻画。")
+            lines.append(("", 4, False, INK))
+        lines.append((text, 10.8, strong, RED if strong else INK))
+    textbox(s, x + 0.25, 2.55, 3.42, 3.3, lines, spacing=1.06)
+textbox(s, 0.7, 6.25, 12.0, 0.8, [("Gap: end-to-end gains, weak component attribution, uncontrolled task choice, asserted boundaries → Position: a controlled testbed, a mechanism decomposition, and a boundary characterization; no new learning algorithm.", 12.5, False, GRAY)])
+add_notes(s, "Prior work comes in three strands. First, in-context learning and self-improvement: "
+             "ICL adapts through the context window, not the weights; and self-correction without "
+             "reliable external feedback often fails, or depends on feedback quality. So our "
+             "distillation and consolidation are verifier-grounded, with weights frozen. Second, "
+             "experience memory: ExpeL, Memento, Agent Workflow Memory, Voyager, and EvolveR show "
+             "distilled experience helps; CoALA maps these stores to semantic, episodic, and "
+             "procedural memory, which is exactly our strategy, case, and pitfall banks. But most "
+             "systems report end-to-end gains with weak component attribution and large headroom. "
+             "Third, self-evolving systems: from verifiable-reward self-play to self-generated "
+             "updates; but strong 2026 models saturate classical benchmarks, and compute-bound "
+             "tasks need test-time compute, not memory. Our position is the gap: a controlled "
+             "testbed, a mechanism decomposition with a facts-only oracle and a same-memory "
+             "reconsolidation test, and a boundary characterization anchored on a public "
+             "benchmark. No new learning algorithm.")
 
-# ---------------------------------------------------------------- slide 4
+# ---------------------------------------------------------------- slide 5 method
 s = prs.slides.add_slide(BLANK)
-title(s, "方法：EMSE 框架（参数全程冻结）", sub="任务族可插拔：Countdown · MATH · 数独 · Billing · Plancraft")
+title(s, "Method: The EMSE Framework (Parameters Frozen)",
+      sub="Four task modules (Countdown · MATH · Sudoku · Billing) plus a Plancraft public-benchmark adapter")
 mods = [
-    ("① 任务与验证器", "规则判分，零 LLM-judge 噪声；失败反馈即蒸馏原料"),
-    ("② 尝试器", "简洁推理约束，单题成本可控（秒级、千 token 级）"),
-    ("③ 经验提炼", "成功 → 策略；失败 → 依验证器反馈生成诊断"),
-    ("④ 结构化记忆", "策略 / 案例 / 避坑三库 + 适应度（被检索后的成功率）"),
-    ("⑤ 检索注入", "相似度 × 适应度；同质任务用最高适应度直投"),
-    ("⑥ 周期整合", "LLM 语义整合：合并、消解冲突、数值保真 ——“进化”在这里"),
+    ("1  Task & verifier", "Rule-based scoring, zero LLM-judge noise; failure feedback feeds distillation"),
+    ("2  Attempt", "Concise reasoning; seconds and ~1k tokens per task"),
+    ("3  Distillation", "Success → strategy; failure → verifier-grounded diagnosis"),
+    ("4  Structured memory", "Strategy / case / pitfall banks + Laplace-smoothed fitness"),
+    ("5  Retrieval & injection", "Similarity × fitness; top-fitness direct injection for homogeneous tasks"),
+    ("6  Periodic consolidation", "Rule-based merge or LLM semantic merge — where “evolution” happens"),
 ]
 for i, (head, body) in enumerate(mods):
     col, row = i % 3, i // 3
     x = 0.7 + col * 4.15
-    y = 1.9 + row * 2.35
-    card(s, x, y, 3.8, 1.95, fill=CARD if i != 5 else RGBColor(0xFB, 0xE9, 0xE7))
-    textbox(s, x + 0.3, y + 0.22, 3.2, 0.5, [(head, 17, True, NAVY)])
-    textbox(s, x + 0.3, y + 0.75, 3.25, 1.1, [(body, 12.5, False, INK)], spacing=1.2)
-textbox(s, 0.7, 6.55, 12.0, 0.5, [("难度校准：固定评测集上把基线压进 20–45% 甜区；发现数独难度是“断崖”，用混合难度设计精确校准到 35%。", 13, False, GRAY)])
-add_notes(s, "方法一页。六个模块闭环，参数全程冻结。关键的两个设计：第一，验证器是规则代码，失败反馈就是蒸馏的原料，没有任何 LLM 裁判噪声。"
-             "第二，把记忆做成可“进化”的：每二十个 episode 用大模型做一次语义整合——合并重复、消解矛盾、数值保真。"
-             "另外我们建立了难度校准流程：先在固定评测集上把基线压进百分之二十到四十五的区间，再开始训练。")
+    y = 1.9 + row * 2.3
+    card(s, x, y, 3.8, 1.9, fill=CARD if i != 5 else RGBColor(0xFB, 0xE9, 0xE7))
+    textbox(s, x + 0.28, y + 0.18, 3.3, 0.55, [(head, 15.5, True, NAVY)])
+    textbox(s, x + 0.28, y + 0.72, 3.3, 1.05, [(body, 11.5, False, INK)], spacing=1.18)
+textbox(s, 0.7, 6.42, 12.0, 0.9, [
+    ("Base model: DeepSeek-V4.1-Flash-1017; thinking off; training 0.7 / evaluation 0.0; seeds 7 and 11; a fixed eval_seed keeps the same 40 held-out orders.", 11.5, False, GRAY),
+    ("Difficulty calibration: tune the baseline into the 20–45% band; Sudoku difficulty is a cliff, so a mixed design puts the baseline at 35%.", 11.5, False, GRAY),
+], spacing=1.25)
+add_notes(s, "The framework is called EMSE: six modules in one closed loop, with parameters "
+             "frozen throughout. The rule verifier scores every attempt, so there is zero "
+             "LLM-judge noise, and its failure feedback is the raw material for distillation. "
+             "The attempt module keeps reasoning concise, at seconds and roughly a thousand "
+             "tokens per task. The distiller turns successes into strategies and failures into "
+             "verifier-grounded diagnoses. The structured memory has strategy, case, and pitfall "
+             "banks, and each entry carries a Laplace-smoothed fitness. Retrieval injects the "
+             "most relevant entries; for homogeneous tasks we inject the top-fitness entries "
+             "directly. Every twenty episodes, consolidation rewrites the memory; this is where "
+             "evolution happens. We implement and compare two consolidators: a rule-based merge "
+             "and an LLM-based semantic merge. The setup is on this line: DeepSeek-V4.1-Flash-"
+             "1017, thinking disabled, training temperature 0.7 and evaluation 0.0, seeds 7 and "
+             "11, and a fixed evaluation seed so every run is scored on the same forty orders. "
+             "Four task modules plus a Plancraft adapter; difficulty is calibrated so the "
+             "baseline lands in the 20 to 45 percent band. A side finding: Sudoku difficulty is "
+             "a cliff, not a slope, so a mixed design was needed to hit 35 percent.")
 
-# ---------------------------------------------------------------- slide 5
+# ---------------------------------------------------------------- slide 6
 s = prs.slides.add_slide(BLANK)
-title(s, "负对照：计算与搜索型任务上，经验没有杠杆")
+title(s, "Negative Controls: No Leverage on Computation-Bound Tasks")
 rows = [
-    ("Countdown（四则运算凑数）", "4 种注入对照 + 120 episode 闭环", "0.47 – 0.57，曲线全平"),
-    ("数独（约束搜索）", "100 episode，混合难度校准到 35%", "0.27 / 0.27 / 0.37，无趋势"),
-    ("MATH（竞赛数学）", "MATH-500 3–5 级 + 全量第 5 级", "90% / 85% —— 已被强模型饱和"),
+    ("Countdown (arithmetic search)", "4 injection modes (0.47–0.57) + 120-episode loop (0.37–0.50)", "flat"),
+    ("Sudoku (constraint search)", "100 episodes; mixed difficulty calibrated to 35%", "0.27 / 0.27 / 0.37, no trend"),
+    ("MATH (competition math)", "MATH-500 levels 3–5; thinking on / off", "85% / 90% — saturated"),
 ]
 y = 2.0
 for task, setting, result in rows:
     card(s, 0.7, y, 11.9, 1.15)
-    textbox(s, 1.0, y + 0.18, 3.9, 0.5, [(task, 16, True, NAVY)])
-    textbox(s, 4.9, y + 0.25, 4.4, 0.5, [(setting, 13, False, GRAY)])
-    textbox(s, 9.2, y + 0.28, 3.3, 0.5, [(result, 14.5, True, RED)])
+    textbox(s, 1.0, y + 0.2, 3.9, 0.5, [(task, 14.5, True, NAVY)])
+    textbox(s, 4.9, y + 0.22, 4.9, 0.6, [(setting, 11.8, False, GRAY)], spacing=1.1)
+    textbox(s, 9.8, y + 0.28, 2.7, 0.5, [(result, 12.8, True, RED)])
     y += 1.35
-textbox(s, 0.7, 6.35, 12.0, 0.6, [("结论：这是任务选择问题，不是实现问题——算力型任务里，文本经验无处发力。", 16, True, NAVY)])
-add_notes(s, "先看负对照。Countdown 上四种注入全部打平；数独跑满一百个 episode，留出集持平，训练成功率反而略降；"
-             "竞赛数学不用做，强模型已经八五到九十的饱和。三个负对照指向同一件事：文本经验补不了算力缺口。"
-             "这促使我们重新选择任务。")
-
-# ---------------------------------------------------------------- slide 6
-s = prs.slides.add_slide(BLANK)
-title(s, "关键洞察：收益与任务瓶颈相关")
-card(s, 0.7, 1.9, 5.9, 3.6)
-textbox(s, 1.0, 2.15, 5.3, 0.6, [("算力型任务", 22, True, GRAY)])
-textbox(s, 1.0, 2.85, 5.3, 2.4, [
-    ("— 搜索 / 约束 / 计算", 15, False, INK),
-    ("— 失败是“算不动、易出错”", 15, False, INK),
-    ("— 经验最多提醒“要检查”", 15, False, INK),
-    ("— 实测：三种注入均无增益", 15, True, RED),
-], spacing=1.45)
-card(s, 6.9, 1.9, 5.7, 3.6, fill=RGBColor(0xFB, 0xE9, 0xE7))
-textbox(s, 7.2, 2.15, 5.1, 0.6, [("知识型任务", 22, True, RED)])
-textbox(s, 7.2, 2.85, 5.1, 2.4, [
-    ("— 缺的是可写成文字的规则/配方", 15, False, INK),
-    ("— 知识可跨任务复用", 15, False, INK),
-    ("— 且常呈合取结构：缺一条 = 全错", 15, False, INK),
-    ("— 实测：记忆补全 → 0 到 97.5%", 15, True, RED),
-], spacing=1.45)
-textbox(s, 0.7, 5.95, 12.0, 0.8, [("于是主实验换成“知识获取”设定：企业计费——12 条定价政策完全隐藏，失败时逐条揭示。", 15, False, GRAY)])
-add_notes(s, "这张图是整个工作的转折点。左边是算力型任务：搜索、约束、计算，模型缺的是算力不是知识，经验帮不上。"
-             "右边是知识型任务：缺的是可以写成文字、可以跨任务复用的规则。而且知识常常是合取结构——缺一条规则就全盘皆错。"
-             "所以我们把主实验换成了知识获取设定：企业计费。")
+textbox(s, 0.7, 6.3, 12.0, 0.7, [("Conclusion: on these tasks and this model, textual experience gives no measurable gain; failures point to compute/execution bottlenecks, not a knowledge gap.", 14.5, True, NAVY)])
+add_notes(s, "Now the negative controls. On Countdown, four injection modes are flat, and a "
+             "120-episode closed loop stays between 0.37 and 0.50. On Sudoku, a hundred episodes "
+             "stay at 0.27 to 0.37 against a 35 percent baseline, and training success actually "
+             "declines. MATH is saturated: 85 to 90 percent with thinking on or off. All three "
+             "point to the same thing: on these tasks and this model, textual experience gives "
+             "no measurable gain. Failure analysis points to compute and execution bottlenecks, "
+             "not a knowledge gap. That is why we changed the task rather than tweaking the "
+             "implementation.")
 
 # ---------------------------------------------------------------- slide 7
 s = prs.slides.add_slide(BLANK)
-title(s, "主实验：Billing —— 隐藏定价政策的知识获取")
+title(s, "Key Insight: Benefit Tracks the Task Bottleneck")
+card(s, 0.7, 1.9, 5.9, 3.6)
+textbox(s, 1.0, 2.15, 5.3, 0.6, [("Computation-bound", 21, True, GRAY)])
+textbox(s, 1.0, 2.85, 5.3, 2.4, [
+    ("— search / constraints / arithmetic", 14.5, False, INK),
+    ("— failures are “cannot compute or slips”", 14.5, False, INK),
+    ("— experience can at most say “check your work”", 14.5, False, INK),
+    ("— measured: no gain from four injection modes", 14.5, True, RED),
+], spacing=1.42)
+card(s, 6.9, 1.9, 5.7, 3.6, fill=RGBColor(0xFB, 0xE9, 0xE7))
+textbox(s, 7.2, 2.15, 5.1, 0.6, [("Knowledge-bound", 21, True, RED)])
+textbox(s, 7.2, 2.85, 5.1, 2.4, [
+    ("— missing rules/recipes that can be written down", 14.5, False, INK),
+    ("— knowledge is reusable across tasks", 14.5, False, INK),
+    ("— often conjunctive: one missing rule breaks all", 14.5, False, INK),
+    ("— measured: memory completes → 0 to 60–100%", 14.5, True, RED),
+], spacing=1.42)
+textbox(s, 0.7, 5.95, 12.0, 0.8, [("So the main experiment becomes a knowledge-acquisition setting: enterprise billing with 12 hidden pricing policies, revealed one per failure.", 14.5, False, GRAY)])
+add_notes(s, "So we classified tasks by bottleneck. On the left, computation-bound tasks: "
+             "search, constraints, arithmetic. The model lacks compute, not knowledge; "
+             "experience can at most remind it to check its work, and four injection modes "
+             "confirm no gain. On the right, knowledge-bound tasks: the model lacks rules or "
+             "recipes that can be written down and reused across tasks. And this knowledge is "
+             "often conjunctive: one missing rule breaks the whole answer. So memory's value is "
+             "completion, not accumulation. The main experiment therefore becomes a knowledge-"
+             "acquisition setting.")
+
+# ---------------------------------------------------------------- slide 8
+s = prs.slides.add_slide(BLANK)
+title(s, "Main Experiment: Billing with Hidden Pricing Policies")
 steps = [
-    ("订单", "纸张 / 页数 / 会员\n双面 / 周末"),
-    ("作答", "精确到分的金额\n规则验证器判分"),
-    ("反馈", "失败揭示 1 条\n政策事实（轮换）"),
-    ("记忆", "蒸馏成政策手册\n下次作答时注入"),
+    ("Order", "paper / pages / tier\nduplex / weekend"),
+    ("Answer", "amount to the cent\nrule verifier scores"),
+    ("Feedback", "each failure reveals\none policy fact"),
+    ("Memory", "distilled into rules\n+ worked cases"),
 ]
 for i, (head, body) in enumerate(steps):
     x = 0.7 + i * 3.15
     card(s, x, 2.1, 2.7, 2.3)
-    textbox(s, x + 0.25, 2.35, 2.2, 0.5, [(head, 19, True, NAVY)])
-    textbox(s, x + 0.25, 2.95, 2.2, 1.3, [(body, 13, False, INK)], spacing=1.3)
+    textbox(s, x + 0.25, 2.35, 2.2, 0.5, [(head, 18, True, NAVY)])
+    textbox(s, x + 0.25, 2.95, 2.25, 1.3, [(body, 12.5, False, INK)], spacing=1.3)
     if i < 3:
         textbox(s, x + 2.72, 2.95, 0.4, 0.5, [("→", 22, True, RED)])
-textbox(s, 0.7, 4.95, 12.0, 1.2, [
-    ("· 12 条隐藏政策：单价 × 双面 1.8 × 会员 85/92% × 满 100 页 9 折 + 周末 5 元 + 运费 6 元/满 50 包邮 + 6% 税", 13.5, False, INK),
-    ("· 40 题固定评测（与训练订单不相交）· 对照：无记忆 / 安慰剂 / oracle", 13.5, False, INK),
+textbox(s, 0.7, 4.95, 12.0, 1.25, [
+    ("· 12 hidden policies: unit price × duplex 1.8 × member 85%/92% (15%/8% off) × 10% off above 100 pages + 5.00 weekend fee + 6.00 shipping (free ≥ 50.00) + 6% tax", 12.5, False, INK),
+    ("· 40 fixed held-out orders (disjoint from training) · controls: no memory / placebo / thinking-on / oracle", 12.5, False, INK),
 ], spacing=1.35)
-add_notes(s, "主实验的设计。每个订单是一个计价任务：纸张、页数、会员等级、双面、周末。十二条政策完全隐藏，答案要精确到分。"
-             "关键设计是失败反馈：每次失败揭示一条政策事实，十二条轮换。记忆把这些事实蒸馏成手册，下次作答时注入。"
-             "评测用四十个和训练不相交的固定订单，对照条件是回忆、安慰剂和 oracle。")
-
-# ---------------------------------------------------------------- slide 8
-s = prs.slides.add_slide(BLANK)
-title(s, "结果：0% → 97.5%，达到 oracle 水平")
-textbox(s, 0.7, 1.75, 5.3, 0.9, [("留出集（40 题）成功率", 15, False, GRAY)])
-rows = [
-    ("无记忆基线", "0%", GRAY),
-    ("安慰剂记忆（16 条空话）", "0%", GRAY),
-    ("蒸馏记忆 · 规则整合", "60%", BLUE),
-    ("蒸馏记忆 · LLM 整合", "97.5%", RED),
-    ("oracle（直接给全部政策）", "95%", BLUE),
-]
-y = 2.35
-for name, val, color in rows:
-    textbox(s, 0.7, y, 3.9, 0.5, [(name, 14, False, INK)])
-    textbox(s, 4.55, y - 0.03, 1.3, 0.5, [(val, 17, True, color)])
-    y += 0.68
-s.shapes.add_picture(FIG_BILLING, Inches(5.9), Inches(1.9), width=Inches(6.9))
-textbox(s, 0.7, 6.15, 12.0, 0.7, [("同一份蒸馏数据，只升级“整合（进化）”机制：60% → 97.5%。", 17, True, NAVY)])
-add_notes(s, "结果。基线零，安慰剂也是零——说明不是上下文变长的幻觉。规则式整合能到六十。把整合器换成大模型语义整合之后，"
-             "曲线在第七十五个 episode 就到了九十七，最终九十七点五，超过直接给全部政策的 oracle 的九十五。"
-             "差别来自策略性内容，比如中间值不要提前舍入。")
+add_notes(s, "Billing: every order is a pricing problem: paper type, page count, membership "
+             "tier, duplex, weekend. Twelve pricing policies are completely hidden, answers must "
+             "be exact to the cent, and a rule verifier scores them. The key design is failure "
+             "feedback: every failure reveals one policy fact, rotating through all twelve. "
+             "Memory distils these facts into rules and worked cases, injected on the next "
+             "attempt. Evaluation uses forty fixed orders disjoint from training, under four "
+             "controls: no memory, placebo, thinking enabled, and a facts-only oracle.")
 
 # ---------------------------------------------------------------- slide 9
 s = prs.slides.add_slide(BLANK)
-title(s, "机制：增益来自“蒸馏 + 整合”")
+title(s, "Results: 0% → 60–100%, Matching a Facts-Only Oracle")
+textbox(s, 0.7, 1.65, 5.2, 0.5, [("Held-out success (40 fixed orders)", 13.5, False, GRAY)])
+rows = [
+    ("No memory (thinking on / off)", "0%", GRAY),
+    ("Placebo memory (16 generic tips)", "0%", GRAY),
+    ("Rule consolidation: seed 7 / seed 11", "60% / 100%", BLUE),
+    ("LLM consolidation: seed 7 / seed 11", "97.5% / 65%", RED),
+    ("Oracle (12 facts only)", "95%", GREEN),
+]
+y = 2.25
+for name, val, color in rows:
+    textbox(s, 0.7, y, 3.9, 0.5, [(name, 12.3, False, INK)])
+    textbox(s, 4.6, y - 0.02, 1.55, 0.5, [(val, 14.5, True, color)])
+    y += 0.62
+s.shapes.add_picture(FIG_BILLING, Inches(5.95), Inches(1.8), width=Inches(6.85))
+textbox(s, 0.7, 6.15, 12.0, 0.85, [("Two-seed means: rule 80.0% vs LLM 81.3%; paired McNemar p<0.001 within each seed but in opposite directions — we do not claim either consolidator is universally better.", 12.8, True, NAVY)], spacing=1.2)
+add_notes(s, "Here are the results. No memory is zero; placebo is zero; thinking enabled is also "
+             "zero, so this is not an artifact of longer context, nor of weakening the model. "
+             "With distilled memory, seed 7 reaches 60 percent with rule consolidation and 97.5 "
+             "with LLM consolidation; seed 11 reaches 100 percent with rule consolidation but "
+             "only 65 with LLM consolidation. The best runs, 39 out of 40 and 40 out of 40, "
+             "match the facts-only oracle at 38 out of 40 within one or two tasks; we do not "
+             "claim to exceed it. More importantly, within each seed the paired comparison is "
+             "dramatic: fifteen to zero, and fourteen to zero in the opposite direction, with p "
+             "below 0.001. But the directions are opposite, and the two-seed means are 80.0 "
+             "versus 81.3. So the conclusion is not that LLM consolidation is better; it is that "
+             "memory works, the consolidator is not robust, and numeric fidelity is the "
+             "bottleneck.")
+
+# ---------------------------------------------------------------- slide 10
+s = prs.slides.add_slide(BLANK)
+title(s, "Mechanism: Numeric Fidelity Is the Hinge")
 ev = [
-    ("安慰剂对照", "16 条无知识含量的一般性提示 → 0/40", "排除了“上下文变长”的解释"),
-    ("原始案例库（ExpeL 式）", "71 个成功轨迹仅检索不蒸馏 → 0/40", "增益来自蒸馏，不是存历史"),
-    ("剂量—响应", "给 8/12 条规则仍 0%；记忆 + 4 条价格 → 90%", "知识是合取结构，价值在补全"),
-    ("分布外泛化", "300–600 页订单（训练只见 8–260 页）→ 30/30", "学到的是规则，不是记忆"),
+    ("Same-memory reconsolidation", "Same snapshot: ep20 42.5% → 17.5% (two samples agree); mid-training 60% → 60%",
+     "Post-hoc cleaning fails; replace the consolidator inside the loop"),
+    ("Numeric fidelity", "Seed-11 LLM memory lost gold 85% (11 of 14 failures are gold orders)",
+     "Semantic abstraction + near-duplicate merging can erase constants"),
+    ("Dose–response", "No memory + 8/12 facts still 0%; rule memory + 4 price facts → 90%",
+     "Knowledge is conjunctive; memory’s value is completion"),
+    ("Out-of-distribution", "300–600-page orders (training saw 8–260) → 30/30; no memory 0/30",
+     "It learned rules, not samples"),
 ]
 for i, (head, body, interp) in enumerate(ev):
     col, row = i % 2, i // 2
     x = 0.7 + col * 6.15
-    y = 1.9 + row * 2.15
-    card(s, x, y, 5.85, 1.9)
-    textbox(s, x + 0.3, y + 0.18, 5.2, 0.45, [(head, 16, True, NAVY)])
-    textbox(s, x + 0.3, y + 0.68, 5.3, 0.5, [(body, 13, False, INK)])
-    textbox(s, x + 0.3, y + 1.28, 5.3, 0.45, [("→ " + interp, 12.5, True, RED)])
-textbox(s, 0.7, 6.35, 12.0, 0.6, [("记忆自纠：早期蒸馏的错误价格（A4 黑白 0.10 元）被后续反馈纠正为 0.20 元。", 14, False, GRAY)])
-add_notes(s, "机制证据四连。安慰剂零，排除上下文长度效应；原始案例库零——存了七十一个成功轨迹但不去蒸馏，完全没用，"
-             "说明增益来自蒸馏而不是存储；剂量响应说明知识是合取结构、记忆的价值是补全；分布外三十题全对，说明学的是规则。"
-             "还有一个细节：训练早期蒸馏错过一个价格，后来被失败反馈纠正了——这就是自进化的闭环。")
-
-# ---------------------------------------------------------------- slide 10
-s = prs.slides.add_slide(BLANK)
-title(s, "权威锚定：Plancraft（COLM 2025）")
-s.shapes.add_picture(FIG_PLANCRAFT, Inches(0.7), Inches(1.9), width=Inches(6.2))
-textbox(s, 7.2, 1.95, 5.4, 0.6, [("协议", 17, True, NAVY)])
-textbox(s, 7.2, 2.5, 5.4, 1.9, [
-    ("· 阶段 A：40 个训练 episode 带 oracle 配方检索，记忆蒸馏配方知识", 13.5, False, INK),
-    ("· 阶段 B：固定 30 个 val.small.easy 任务，移除检索工具", 13.5, False, INK),
-    ("· 记忆内容可审计：“台阶配方放单行 C1–C3”“白染料=骨粉或铃兰”", 13.5, False, INK),
-], spacing=1.35)
-textbox(s, 7.2, 4.6, 5.4, 1.5, [
-    ("21% → 35% → 80%", 26, True, RED),
-    ("无记忆 → 蒸馏记忆 → oracle 检索", 13, False, GRAY),
-], spacing=1.2)
-textbox(s, 0.7, 6.3, 12.0, 0.6, [("混合瓶颈（知识 + 执行）下方向一致、幅度较小：整合改进主要作用于纯知识任务。", 14, False, GRAY)])
-add_notes(s, "为了回应自建任务的质疑，我们在 COLM 2025 的公开基准 Plancraft 上复用了同一框架。"
-             "训练时给 oracle 配方检索，让记忆蒸馏配方；评测时拿走检索工具。结果二十一到三十五，oracle 是八十。"
-             "记忆里能查到真实配方，比如台阶要摆成一行。方向一致、幅度小一些，因为这个基准还混着执行难度。")
+    y = 1.9 + row * 2.12
+    card(s, x, y, 5.85, 1.88)
+    textbox(s, x + 0.28, y + 0.14, 5.3, 0.45, [(head, 14, True, NAVY)])
+    textbox(s, x + 0.28, y + 0.62, 5.38, 0.65, [(body, 11.2, False, INK)], spacing=1.1)
+    textbox(s, x + 0.28, y + 1.32, 5.38, 0.45, [("→ " + interp, 11.2, True, RED)])
+textbox(s, 0.7, 6.3, 12.0, 0.6, [("Trajectory bank (71 successful trajectories, retrieval without distillation) scores 0/40, so the gain comes from distillation; the seed-7 rule memory also keeps contradictory 0.10/0.20.", 11.5, False, GRAY)])
+add_notes(s, "Four mechanism analyses. First, same-memory reconsolidation: we take a rule-"
+             "consolidation snapshot, give exactly that memory to the LLM consolidator offline, "
+             "and re-evaluate. At episode 20, success drops from 42.5 to 17.5 percent, and two "
+             "independent samples agree; mid-training snapshots do not move. The reason is "
+             "concrete: rule merging had already collapsed the correct A4-BW price 0.20 into "
+             "0.10, so post-hoc reconsolidation cannot recover it. Consolidation must replace "
+             "rule merging inside the loop, not follow it. Second, numeric fidelity: the seed-11 "
+             "LLM memory abstracted gold pays 85 percent into the stated gold rate; eleven of "
+             "its fourteen failures are gold orders. The seed-7 rule memory instead keeps "
+             "contradictory 0.10 and 0.20 entries. The two failure modes are symmetric. Third, "
+             "dose-response: with no memory, even eight of twelve facts still give zero, so "
+             "knowledge is conjunctive; rule memory plus four price facts jumps to 90 percent, "
+             "so memory completes knowledge, and LLM memory is already saturated at 95 to 97.5. "
+             "Fourth, out-of-distribution: orders of 300 to 600 pages, unseen in training, are "
+             "solved 30 out of 30 with memory versus zero without. And a bank of seventy-one "
+             "successful trajectories, retrieved without distillation, scores zero; the gain "
+             "comes from distillation itself.")
 
 # ---------------------------------------------------------------- slide 11
 s = prs.slides.add_slide(BLANK)
-title(s, "后续计划与风险")
-textbox(s, 0.7, 1.75, 5.6, 0.5, [("里程碑（答辩 2027.05）", 17, True, NAVY)])
-milestones = [
-    ("2026.12–01", "稳健性：多 seed、评测 ≥100、跨模型迁移"),
-    ("2027.02", "主实验定稿：Billing + Plancraft + 负对照"),
-    ("2027.03", "机制消融补全；论文初稿 60%"),
-    ("2027.04", "全文修改、图表定稿、复现检查"),
-    ("2027.05", "答辩准备与预演"),
-]
-y = 2.35
-for t, m in milestones:
-    textbox(s, 0.7, y, 1.6, 0.5, [(t, 12.5, True, RED)])
-    textbox(s, 2.35, y, 3.9, 0.55, [(m, 12.5, False, INK)])
-    y += 0.72
-textbox(s, 6.9, 1.75, 5.6, 0.5, [("主要研究风险与应对（可能性 / 影响）", 17, True, NAVY)])
-risks = [
-    ("构念效度", "中/高", "公开基准锚定；安慰剂、案例库、OOD 证据链"),
-    ("复现性", "中/中", "≥3 seeds、n≥100、全程报告均值±方差"),
-    ("模型依赖", "中/高", "开源模型本地复现；结论限定到实测模型"),
-    ("进度冲突", "中/高", "里程碑驱动写作；每周例会跟踪进度"),
-]
-y = 2.35
-for r, lv, m in risks:
-    textbox(s, 6.9, y, 1.7, 0.5, [(r, 13, True, INK)])
-    textbox(s, 8.55, y + 0.05, 0.85, 0.4, [(lv, 10.5, True, RED)])
-    textbox(s, 9.4, y, 3.35, 0.6, [(m, 11, False, GRAY)], spacing=1.1)
-    y += 0.78
-textbox(s, 0.7, 6.2, 12.0, 0.8, [("备选方案：主结果不稳 → 以边界条件研究为主叙事（公开基准 + 负对照支撑）；外部基准受限 → Billing 深度分析为主。", 13, False, GRAY)])
-add_notes(s, "计划部分。到一月做稳健性：多种子、更大评测集、本地部署第二个模型做跨模型迁移。二月主实验定稿，三月初稿，四月定稿，五月答辩。"
-             "风险我们按研究效度来列：最担心的是构念效度——正结果出自自建任务，应对是公开基准锚定加一整条对照证据链；"
-             "其次是复现性和模型依赖，都安排了多 seed 和本地第二模型；最后是实验与写作的时间冲突，用里程碑驱动的写作来化解。"
-             "备选方案：如果主结果不稳，就以边界条件研究为主叙事——这有公开基准和负对照支撑，不依赖单一实验。")
+title(s, "Public-Benchmark Anchoring: Plancraft (COLM 2025)")
+s.shapes.add_picture(FIG_PLANCRAFT, Inches(0.7), Inches(1.9), width=Inches(6.2))
+textbox(s, 7.2, 1.95, 5.4, 0.6, [("Protocol", 16, True, NAVY)])
+textbox(s, 7.2, 2.5, 5.45, 1.9, [
+    ("· Phase A: 40 training episodes with oracle recipe search; memory distils recipe knowledge", 11.8, False, INK),
+    ("· Phase B: fixed common 30 tasks (VAL0001–VAL0142), search removed, four conditions in one batch", 11.8, False, INK),
+    ("· Auditable memory: “slabs go in one horizontal row C1–C3”; “white dye = bone meal or lily of the valley”", 11.8, False, INK),
+], spacing=1.32)
+textbox(s, 7.2, 4.5, 5.4, 1.5, [
+    ("16.7% → 20.0% → 43.3% → 80%", 20, True, RED),
+    ("no memory → rule memory → LLM memory → oracle retrieval", 11.5, False, GRAY),
+], spacing=1.2)
+textbox(s, 0.7, 6.2, 12.0, 0.8, [("n=30, directional: no memory vs LLM memory p=0.047; rule vs LLM p=0.065; a hybrid bottleneck where consolidation still stays far below oracle.", 12.3, False, GRAY)])
+add_notes(s, "To answer the self-designed-task objection, we reuse the same framework on "
+             "Plancraft, a COLM 2025 public benchmark. In phase A, forty training episodes have "
+             "an oracle recipe-search tool, so memory can distil recipe knowledge. In phase B "
+             "the tool is removed, and we evaluate a fixed common set of thirty tasks under four "
+             "conditions in one batch. No memory is 16.7 percent, rule memory 20, LLM memory "
+             "43.3, and oracle retrieval 80. Rule distillation barely moves; semantic "
+             "consolidation makes recipe knowledge more transferable. But this is a hybrid "
+             "knowledge-plus-execution bottleneck, so it stays far below oracle. With n equals "
+             "thirty, no-memory versus LLM memory gives p equals 0.047, directional, not a "
+             "significant gain.")
 
 # ---------------------------------------------------------------- slide 12
 s = prs.slides.add_slide(BLANK)
-dark_bg(s)
-textbox(s, 0.9, 1.7, 11.6, 1.6, [("自进化不是万能的，", 34, True, WHITE), ("但它的边界是可以刻画的", 34, True, WHITE)])
-lines = [
-    "· 边界：在被测任务族中，知识型有效（0 → 97.5%），计算型未见增益",
-    "· 机制：蒸馏负责获取，整合负责精炼（60 → 97.5）",
-    "· 证据：安慰剂 0% · 案例库 0% · 分布外 100% · 公开基准方向一致",
+title(s, "Plan and Risks")
+textbox(s, 0.7, 1.75, 5.6, 0.5, [("Milestones (defense May 2027)", 16, True, NAVY)])
+milestones = [
+    ("2026.12–2027.01", "Robustness: third seed, n ≥ 100, numeric-aware consolidation, local second model"),
+    ("2027.02", "Freeze main experiments: Billing + Plancraft + controls"),
+    ("2027.03", "Complete mechanism ablations; 60% draft"),
+    ("2027.04", "Revision; final figures; reproducibility check"),
+    ("2027.05", "Defense preparation and rehearsal"),
 ]
-textbox(s, 0.9, 4.0, 11.6, 2.2, [(t, 16, False, RGBColor(0xCA, 0xDC, 0xFC)) for t in lines], spacing=1.6)
-textbox(s, 0.9, 6.4, 11.6, 0.5, [("谢谢，请各位老师批评指正", 15, False, RGBColor(0x9A, 0xA7, 0xB8))])
-add_notes(s, "最后总结一句：自进化不是万能的，但它的边界是可以刻画的。这半年我们把边界、机制和证据三件事做实了。"
-             "谢谢各位老师，请批评指正。")
+y = 2.35
+for t, m in milestones:
+    textbox(s, 0.7, y, 1.75, 0.5, [(t, 11.2, True, RED)])
+    textbox(s, 2.5, y, 3.85, 0.68, [(m, 10.8, False, INK)], spacing=1.1)
+    y += 0.74
+textbox(s, 6.9, 1.75, 5.6, 0.5, [("Main risks and mitigations (likelihood / impact)", 16, True, NAVY)])
+risks = [
+    ("Construct validity", "Med/High", "Public-benchmark anchoring; placebo, trajectory, thinking, OOD chain"),
+    ("Replication", "Med-High/Med", "Second seed done; third seed, n≥100, report mean ± variance"),
+    ("Model dependence", "Med/High", "Open-weight local replication; scope claims to tested model"),
+    ("Schedule", "Med/High", "Milestone-driven writing; weekly check"),
+]
+y = 2.35
+for r, lv, m in risks:
+    textbox(s, 6.9, y, 1.75, 0.5, [(r, 12, True, INK)])
+    textbox(s, 8.65, y + 0.05, 1.0, 0.4, [(lv, 9.5, True, RED)])
+    textbox(s, 9.7, y, 3.15, 0.68, [(m, 10.2, False, GRAY)], spacing=1.1)
+    y += 0.78
+textbox(s, 0.7, 6.2, 12.0, 0.8, [("Fallback: if the main result is unstable, pivot to a boundary/mechanism study (public benchmark + controls + numeric fidelity); if external benchmarks are limited, deepen the Billing analyses.", 12, False, GRAY)])
+add_notes(s, "The plan works backwards from the defense in May 2027. The second seed is done. By "
+             "January we add a third seed, raise evaluation to at least one hundred items, build "
+             "a numeric-aware consolidator, and deploy a second model locally for cross-model "
+             "transfer. February freezes the main experiments; March produces a sixty-percent "
+             "draft; April finalizes; May is the defense. On risks: the biggest is construct "
+             "validity, the positive result comes from a synthetic billing task, addressed by "
+             "the public benchmark and the full control chain. Replication and model dependence "
+             "are next; we already have a second seed and will add more. The fallback is a "
+             "boundary-and-mechanism study supported by the public benchmark, the controls, and "
+             "the numeric-fidelity analysis.")
 
-prs.save(OUT)
-print("saved", OUT)
+# ---------------------------------------------------------------- slide 13
+s = prs.slides.add_slide(BLANK)
+dark_bg(s)
+textbox(s, 0.9, 1.7, 11.6, 1.6, [("Self-evolution is not universal,", 32, True, WHITE), ("but its boundaries can be characterized", 32, True, WHITE)])
+lines = [
+    "· Boundary: knowledge tasks improve (0 → 60–100%); computation tasks show no gain",
+    "· Mechanism: numeric fidelity sets the ceiling; consolidator ranking reverses across seeds (60↔97.5 / 100↔65)",
+    "· Evidence: placebo 0% · trajectory bank 0% · thinking-on 0% · OOD 100% · public benchmark agrees",
+]
+textbox(s, 0.9, 4.0, 11.7, 2.2, [(t, 14.5, False, PALE) for t in lines], spacing=1.6)
+textbox(s, 0.9, 6.4, 11.6, 0.5, [("Thank you — questions welcome", 15, False, MID)])
+add_notes(s, "To close: self-evolution is not universal, but its boundaries can be characterized. "
+             "Over the past months we made the boundary, the mechanism, and the evidence concrete, "
+             "and we reported the consolidator instability honestly. Thank you. I am happy to "
+             "take questions.")
+
+page_numbers(prs, 1)
+prs.save(os.path.join(OUT_DIR, "Midterm_Presentation.pptx"))
+print("saved", os.path.join(OUT_DIR, "Midterm_Presentation.pptx"))
+
+# ================================================================ backup deck
+bprs = Presentation()
+bprs.slide_width = Inches(13.333)
+bprs.slide_height = Inches(7.5)
+BB = bprs.slide_layouts[6]
+
+# ---- backup 1: memory example
+s = bprs.slides.add_slide(BB)
+title(s, "Backup 1: The 16-Entry Memory (seed 7, ep120)",
+      sub="After LLM consolidation: 7 rule-like entries (1 strategy + 6 pitfalls) + 9 worked cases; all numbers correct")
+entries = [
+    ("Strategy", "Price in order: unit price × pages → duplex ×1.8 → member 85%/92% → 10% off above 100 pages → +5.00 weekend → shipping (free if subtotal ≥50.00, else +6.00) → ×1.06 tax."),
+    ("Pitfall 1", "Paper rates: A4-BW 0.20, A4-COLOR 1.50, A3-BW 0.40, A3-COLOR 3.00; never substitute across paper types."),
+    ("Pitfall 2", "Membership: gold pays 85% (15% off), silver pays 92%; non-members pay full price."),
+    ("Pitfall 3", "Bulk discount: 10% off only when pages strictly exceed 100, applied after the member discount."),
+    ("Pitfall 4", "Weekend surcharge: 5.00 on Saturday or Sunday; none on weekdays."),
+    ("Pitfall 5", "Shipping: 6.00, free when the post-discount subtotal is at least 50.00."),
+    ("Pitfall 6", "Tax: 6% on the subtotal after discounts, surcharge, and shipping; always output 'Answer: <amount>'."),
+    ("Case", "Silver, 104 A3-BW duplex: 104×0.40=41.60 → ×1.8=74.88 → ×0.92=68.8896 → ×0.90=62.00064 → free shipping → ×1.06=65.72 (unrounded intermediates)."),
+]
+lines = []
+for tag, txt in entries:
+    lines.append((f"[{tag}] {txt}", 11.5, False, INK))
+    lines.append(("", 4, False, INK))
+textbox(s, 0.7, 1.85, 11.9, 5.0, lines, spacing=1.12)
+add_notes(s, "Backup page: the shape of the final 16-entry memory. Seven rule-like entries cover the twelve policies; nine cases provide procedural arithmetic templates.")
+
+# ---- backup 2: statistics
+s = bprs.slides.add_slide(BB)
+title(s, "Backup 2: Statistics (Wilson 95% CI and Paired Tests)")
+cols = [
+    ("Proportion", "Wilson 95% CI"),
+    ("0/40", "[0%, 8.8%]"),
+    ("24/40 (seed-7 rule)", "[44.6%, 73.7%]"),
+    ("39/40 (seed-7 LLM)", "[87.1%, 99.6%]"),
+    ("40/40 (seed-11 rule)", "[91.2%, 100%]"),
+    ("26/40 (seed-11 LLM)", "[49.5%, 77.9%]"),
+    ("38/40 (facts-only oracle)", "[83.5%, 98.6%]"),
+    ("6/30 (Plancraft rule)", "[9.5%, 37.3%]"),
+    ("13/30 (Plancraft LLM)", "[27.4%, 60.8%]"),
+    ("24/30 (Plancraft oracle)", "[62.7%, 90.5%]"),
+]
+card(s, 0.7, 1.85, 5.6, 4.9)
+lines = [(f"{a:<30s} {b}", 11.5, False, INK) for a, b in cols]
+textbox(s, 0.95, 2.05, 5.2, 4.5, lines, spacing=1.5)
+card(s, 6.6, 1.85, 6.0, 4.9)
+lines = [
+    ("Paired McNemar (same 40 orders)", 12.8, True, NAVY),
+    ("· seed 7: rule vs LLM, 15 to 0, p = 6.1×10⁻⁵", 11.8, False, INK),
+    ("· seed 11: rule vs LLM, 14 to 0 (rule better), p = 1.2×10⁻⁴", 11.8, False, INK),
+    ("· oracle vs LLM memory: 0 to 1, p = 1.00 (one task)", 11.8, False, INK),
+    ("", 5, False, INK),
+    ("Fisher exact (Plancraft, fixed 30)", 12.8, True, NAVY),
+    ("· no memory vs rule memory: p = 1.00", 11.8, False, INK),
+    ("· no memory vs LLM memory: p = 0.047 (uncorrected)", 11.8, False, INK),
+    ("· rule vs LLM: McNemar p = 0.065 (2 to 9)", 11.8, False, INK),
+    ("", 5, False, INK),
+    ("Same-memory reconsolidation (ep20): 42.5% → 17.5%, McNemar p = 6.4×10⁻³", 11.8, False, RED),
+]
+textbox(s, 6.85, 2.05, 5.55, 4.5, lines, spacing=1.28)
+add_notes(s, "Backup page: confidence intervals for every proportion and the paired tests. Strong claims rest on within-seed paired comparisons; oracle and memory differ by one or two tasks and are not significantly different.")
+
+# ---- backup 3: failure analysis
+s = bprs.slides.add_slide(BB)
+title(s, "Backup 3: Failure Modes and Numeric Audit")
+blocks = [
+    ("seed 7 · rule (60%)", "16 failures. Memory keeps contradictory A4-BW 0.10 and 0.20 entries; 15 failures are compound/arithmetic, one is the shipping threshold (bill-10006)."),
+    ("seed 7 · LLM (97.5%)", "The only failure is the shipping threshold, bill-10006: post-discount subtotal 46.51 < 50 should add 6.00 shipping; the model omitted it."),
+    ("seed 11 · LLM (65%)", "Memory lost gold 85%, abstracted into “gold members use their stated gold rate”; 11 of 14 failures are gold orders (incl. 1 tax, 1 member-rate error), plus 2 basic and 1 silver order."),
+    ("seed 11 · rule (100%)", "All twelve policy values are present; 40/40 correct."),
+    ("oracle (95%)", "Both failures are the shipping-threshold boundary; a strategy note (keep intermediates unrounded) does not fix them — a rule-application residual, not a knowledge gap."),
+]
+y = 1.85
+for head, body in blocks:
+    card(s, 0.7, y, 11.9, 0.92)
+    textbox(s, 0.95, y + 0.12, 2.7, 0.5, [(head, 12.3, True, NAVY)])
+    textbox(s, 3.7, y + 0.09, 8.65, 0.8, [(body, 10.5, False, INK)], spacing=1.1)
+    y += 1.02
+add_notes(s, "Backup page: per-task failure attribution. The two seeds fail symmetrically: rule consolidation keeps contradictory numbers, LLM consolidation abstracts one away. This supports numeric fidelity as the hinge.")
+
+# ---- backup 4: cost & reproducibility
+s = bprs.slides.add_slide(BB)
+title(s, "Backup 4: Cost and Reproducibility")
+card(s, 0.7, 1.85, 6.0, 4.9)
+lines = [
+    ("Cost", 13.5, True, NAVY),
+    ("· All experiments: ~5M tokens (a few to tens of RMB)", 11.5, False, INK),
+    ("· One main run: 0.5–0.65M tokens, ~30 minutes", 11.5, False, INK),
+    ("· Dec-13 reruns (2nd seed, same-memory, ablations, Plancraft): ~2 hours", 11.5, False, INK),
+    ("· Per episode: 3–30 seconds, task-dependent", 11.5, False, INK),
+]
+textbox(s, 0.95, 2.05, 5.5, 4.4, lines, spacing=1.35)
+card(s, 6.9, 1.85, 5.7, 4.9)
+lines = [
+    ("Reproducibility", 13.5, True, NAVY),
+    ("· EXPERIMENTS.md: number → command → run directory", 11, False, INK),
+    ("· runs/billing_ablations/*.jsonl: per-item outputs, resumable", 11, False, INK),
+    ("· runs/analysis/summary.md: CIs, tests, failure attribution", 11, False, INK),
+    ("· Fixed eval_seed: every seed sees the same 40 orders", 11, False, INK),
+    ("· python3 scripts/analysis_stats.py", 10, False, GRAY),
+    ("· python3 scripts/make_figures.py", 10, False, GRAY),
+    ("· .env is gitignored; runs/ is not committed", 11, False, INK),
+]
+textbox(s, 7.15, 2.05, 5.35, 4.4, lines, spacing=1.32)
+add_notes(s, "Backup page: cost and reproducibility. If asked about workload or where the numbers come from, point to EXPERIMENTS.md and the per-item JSONL files.")
+
+page_numbers(bprs, 1)
+bprs.save(os.path.join(OUT_DIR, "Midterm_Presentation_Backup.pptx"))
+print("saved", os.path.join(OUT_DIR, "Midterm_Presentation_Backup.pptx"))

@@ -14,10 +14,10 @@ cd FYP_1   # 项目根目录（本 README 所在目录）
 # 1) 冒烟测试（无需任何 API，用假模型把整条流水线跑一遍）
 python3 -m emse.run --config configs/pilot_mock.json
 
-# 2) 真跑（以 DeepSeek 为例；约 900 次调用，成本 < ¥5）
+# 2) 真跑（以 SCNet 网关的 DeepSeek-V4.1-Flash-1017 为例；成本 < ¥5）
 export OPENAI_API_KEY=sk-你的key
-export OPENAI_BASE_URL=https://api.deepseek.com/v1
-python3 -m emse.run --config configs/pilot_api.json
+export OPENAI_BASE_URL=https://api.scnet.cn/api/llm/v1
+python3 -m emse.run --config configs/pilot_api.json --eval-seed 7
 
 # 3) 画学习曲线
 python3 scripts/plot_learning_curve.py runs/pilot_countdown
@@ -55,7 +55,9 @@ python3 scripts/calibrate_difficulty.py --config configs/pilot_api.json --model 
 | `learning_curve.png` | 训练滚动成功率 + 留出集曲线（中期/论文的核心图） |
 | `summary.json` | 总 token 消耗与最终记忆库大小 |
 
-**中期汇报要的就是 `learning_curve.png`**：红线（留出集）如果随时间上升，故事就成立了。
+**主结果看 `evals.jsonl` 的留出集评测**：同一 `eval_seed` 下的固定题集曲线（以及
+`runs/pilot_billing_llmcons/consolidation_comparison.png` 的整合器对比）才是论文里
+"泛化"与"机制"的证据；`episodes.jsonl` 的训练滚动均值只作参考。
 
 ## 目录结构
 
@@ -87,8 +89,15 @@ runs/                    # 实验输出（自动创建）
 - `runs/pilot_mock/` 是冒烟测试的示例输出，可以随时删
 - `configs/pilot_api.json` 里的 `prune_min_fitness` 等阈值可按真实成功率微调（若基础成功率明显高于 50%，可上调；反之下调）
 
-## 下一步（按五个月时间线）
+## 当前状态与下一步
 
-1. **今晚-明天**：DeepSeek 真跑 200 episodes → 拿 `learning_curve.png` 进中期
-2. **两周内**：加第二个任务族（24 点游戏≈换验证器）、3 个 seed、加一个 API 模型对比
-3. **M2**：本地 vLLM + Qwen 7-8B，跑模型规模对比；实现 LLM 版整合器（用模型合并/泛化记忆条目）
+中期已完成：五类任务（四模块 + Plancraft 适配器）、两个 seed × 两种整合器、oracle /
+安慰剂 / 轨迹库 / thinking-on / 剂量 / OOD 对照、Plancraft 固定 30 题同批评测。
+结论与全部数字见 `实验日志.md`，每个数字的复现命令见 `EXPERIMENTS.md`。
+
+最终论文还需：
+
+1. **≥3 seeds、评测 n≥100**，报告均值±方差（当前 2 seeds、n=30–40）
+2. **数值感知的整合器**：当前 LLM 语义整合会抽象丢失关键常数（gold 85%），规则整合会保留矛盾数值
+3. **本地第二模型**（vLLM + Qwen 7–8B）做跨模型迁移；线上其他模型延迟 50–180s/题不可用
+4. Plancraft 扩展到更难分档（当前仅 easy）

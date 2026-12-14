@@ -21,6 +21,8 @@ def main():
     ap.add_argument("--eval-every", type=int, default=None)
     ap.add_argument("--run-name", default=None)
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--eval-seed", type=str, default=None,
+                    help="seed key used to generate the held-out evaluation set")
     ap.add_argument("--provider", default=None,
                     help="override llm.provider (e.g. mock)")
     ap.add_argument("--no-memory", action="store_true",
@@ -39,6 +41,8 @@ def main():
         cfg["run_name"] = args.run_name
     if args.seed is not None:
         cfg["seed"] = args.seed
+    if args.eval_seed is not None:
+        cfg["eval_seed"] = args.eval_seed
     if args.provider:
         cfg.setdefault("llm", {})["provider"] = args.provider
     if args.no_memory:
